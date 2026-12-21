@@ -130,6 +130,21 @@ class AgoraClient:
                 "end_of_speech": {"type": "vad", "silence_duration_ms": 640},
                 "interruption": {"mode": "start_of_speech"},
             })
+            # Generated filler phrases need an LLM with your own API key. This agent uses
+            # an Agora-managed LLM, so it plays fixed phrases.
+            .with_filler_words({
+                "trigger": {"response_wait_ms": 1500},
+                "content": {
+                    "mode": "static",
+                    "phrases": [
+                        "Let me think that through.",
+                        "One moment, please.",
+                        "Give me a moment.",
+                        "I'm working on that.",
+                    ],
+                    "selection_rule": "shuffle",
+                },
+            })
             .with_stt(DeepgramSTT(model=self.settings.asr_model, language="en"))
             .with_llm(
                 OpenAI(

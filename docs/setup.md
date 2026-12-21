@@ -132,6 +132,7 @@ RTM is always on in v3 and carries transcripts and agent events. The demo also s
 - agent subscription scoped to the generated requester RTC UID
 - chorus audio scenario for the agent and local RTC engine
 - explicit VAD turn detection and speech-triggered interruption
+- a short filler phrase when the LLM takes longer than 1.5 seconds. Generated phrases need an LLM with your own API key, so the demo plays fixed ones.
 
 ## Text Controls And Project Guidance
 
