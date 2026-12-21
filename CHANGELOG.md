@@ -12,8 +12,8 @@ API. The Android app and the endpoints it calls are unchanged.
 - `think` uses the v3 `inject` action, and `speak` uses the v3 `speak` action.
 - Text over 512 UTF-8 bytes, the v3 limit for one speech request, is read aloud in
   several queued parts.
-- Filler phrases are fixed instead of generated. The v3 API generates phrases only
-  for an LLM with your own API key.
+- Filler phrases are off for now, because the live v3 API rejects the `enabled` field
+  that turns them on.
 - The LLM `top_p` is `0.9`, because the v3 API rejects `0.95`.
 - `AGORA_AREA` is optional and defaults to `GLOBAL`.
 - Failed Agora requests are logged as well as returned to the app.

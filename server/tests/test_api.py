@@ -117,13 +117,8 @@ async def test_join_starts_an_ephemeral_v3_session_with_the_full_agent_configura
     agent = payload["agent"]
     assert agent["instructions"] == "Be brief."
     assert agent["greeting"] == {"mode": "text", "text": "Hi there!"}
-    filler = agent["filler_words"]
-    assert filler["enabled"] is True
-    assert filler["trigger"] == {"mode": "fixed_time", "response_wait_ms": 1500}
-    # Generated phrases are not available with a managed LLM.
-    assert filler["content"]["mode"] == "static"
-    assert filler["content"]["selection_rule"] == "shuffle"
-    assert len(filler["content"]["phrases"]) >= 1
+    # The live v3 API rejects filler_words.enabled, which the SDK sends with filler words.
+    assert "filler_words" not in agent
 
     pipeline = agent["pipeline"]
     # Deprecated detection controls must stay out of the top-level object.
