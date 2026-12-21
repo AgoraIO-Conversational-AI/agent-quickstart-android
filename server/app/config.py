@@ -21,9 +21,9 @@ class Settings:
     agora_app_certificate: str
     asr_model: str = "nova-3"
     llm_model: str = "gpt-4o-mini"
-    tts_model: str = "speech_2_6_turbo"
+    tts_model: str = "speech-2.6-turbo"
     tts_voice_id: str = "English_captivating_female1"
-    agora_area: str = "NORTH_AMERICA"
+    agora_area: str = "GLOBAL"
     agent_uid: int = 123456
     host: str = "127.0.0.1"
     port: int = 8000
@@ -43,9 +43,9 @@ class Settings:
             agora_app_certificate=os.getenv("AGORA_APP_CERTIFICATE", "").strip(),
             asr_model=os.getenv("ASR_MODEL", "nova-3"),
             llm_model=os.getenv("LLM_MODEL", "gpt-4o-mini"),
-            tts_model=os.getenv("TTS_MODEL", "speech_2_6_turbo"),
+            tts_model=os.getenv("TTS_MODEL", "speech-2.6-turbo"),
             tts_voice_id=os.getenv("TTS_VOICE_ID", "English_captivating_female1"),
-            agora_area=os.getenv("AGORA_AREA", "NORTH_AMERICA"),
+            agora_area=os.getenv("AGORA_AREA", "GLOBAL"),
             agent_uid=int(os.getenv("AGORA_AGENT_UID", "123456")),
             host=os.getenv("HOST", "127.0.0.1"),
             port=int(os.getenv("PORT", "8000")),
