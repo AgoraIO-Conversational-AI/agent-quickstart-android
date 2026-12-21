@@ -44,9 +44,11 @@ For a stable production URL, deploy the same ASGI app behind a managed HTTPS loa
 
 - `GET /health` is public and reports service version and active-session count.
 - `POST /v1/conversation/bootstrap` creates a channel and short-lived RTC/RTM token.
-- `POST /v1/conversation/join` starts an agent and is idempotent by channel.
+- `POST /v1/conversation/join` starts an agent and is idempotent by channel. The returned `agent_id` is the v3 `agent_session_id`. A non-empty `agent_profile` returns `400`, because the v3 API has no presets.
 - `POST /v1/conversation/interrupt` interrupts the active agent.
-- `POST /v1/conversation/leave` stops the agent and removes server session state.
+- `POST /v1/conversation/speak` reads text aloud. Text over 512 UTF-8 bytes is sent in several parts, except with priority `IGNORE`, where it is rejected.
+- `POST /v1/conversation/think` sends an instruction to the LLM.
+- `POST /v1/conversation/leave` stops the agent and removes server session state. If the stop request fails, the error is logged and returned, and you can call it again.
 - `POST /v1/conversation/refresh` rotates the user token after validating the session identity.
 
 The Android app does not send Agora credentials or a custom bearer token. The backend generates the user's RTC/RTM token, starts and controls the agent through `agora-agents`, and returns only the values required by the RTC and RTM SDKs. The in-memory session and rate-limit stores are suitable for one process. Use Redis or another shared store and add product-level user authentication before scaling or deploying publicly.

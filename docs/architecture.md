@@ -121,17 +121,19 @@ sequenceDiagram
     A->>S: POST /bootstrap
     S-->>A: App ID + RTC/RTM tokens
     A->>S: POST /join with requester RTC UID
-    S->>R: POST /join
-    R-->>S: agent_id
-    S-->>A: agent_id
+    S->>R: POST /sessions/ephemeral
+    R-->>S: agent_session_id
+    S-->>A: agent_id (the v3 session ID)
     R->>G: Start agent
     A->>C: Join RTC and publish mic
     A->>M: Login and subscribe
     G-->>M: Transcript, state, error, and metrics events
     U->>A: Speak, mute, interrupt
     A->>S: POST /interrupt
+    S->>R: POST /sessions/{id}:interrupt
     U->>A: End session
     A->>S: POST /leave
+    S->>R: POST /sessions/{id}:stop
     A->>C: Leave RTC
     A->>M: Logout
 ```
