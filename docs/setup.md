@@ -117,25 +117,22 @@ Required in `server/.env.local`:
 - `AGORA_APP_ID`
 - `AGORA_APP_CERTIFICATE`
 
-`AGORA_AREA` selects the Agora API routing region. Supported values are `NORTH_AMERICA`, `US`, `EUROPE`, `EU`, `ASIA_PACIFIC`, `AP`, `CHINA`, and `CN`.
+`AGORA_AREA` is optional and defaults to `GLOBAL`. It also accepts `NORTH_AMERICA`, `US`, `EUROPE`, `EU`, `ASIA_PACIFIC`, and `AP`. All of these use the same v3 API host, `https://agents.api.agora.io`. `CHINA` and `CN` select the mainland China region, which the v3 API doesn't cover yet, so starting an agent there returns an error.
 
 ## Default Agent Setup
 
 The demo starts the agent with the default Agora-managed stack:
 
-- `deepgram_nova_3`
-- `openai_gpt_4o_mini`
-- `minimax_speech_2_6_turbo`
+- Deepgram `nova-3` for speech recognition
+- OpenAI `gpt-4o-mini` for the LLM
+- MiniMax `speech-2.6-turbo` for speech synthesis
 
-It also enables:
+RTM is always on in v3 and carries transcripts and agent events. The demo also sets:
 
-- RTM event delivery
-- RTM data channel transcripts
-- RTM pipeline metrics
 - agent subscription scoped to the generated requester RTC UID
 - chorus audio scenario for the agent and local RTC engine
 - explicit VAD turn detection and speech-triggered interruption
-- generated filler phrases after 1.5 seconds, with static fallback phrases
+- a short filler phrase when the LLM takes longer than 1.5 seconds. Generated phrases need an LLM with your own API key, so the demo plays fixed ones.
 
 ## Text Controls And Project Guidance
 
@@ -148,6 +145,9 @@ During a session, use **Send text to Ada**:
   it does not guarantee waiting for all current audio playback to finish. For
   direct speech, `APPEND` queues after current speech. Clear the checkbox to
   interrupt immediately.
+
+The v3 API accepts up to 512 UTF-8 bytes in one speech request. The server splits
+longer text into several requests and queues them in order.
 
 These controls use the Python backend's `/v1/conversation/think` and
 `/v1/conversation/speak` endpoints. RTC/RTM still carries audio and agent events.
@@ -164,9 +164,8 @@ The `getProjectGuidance` tool calls `GET /v1/tools/guidance?topic=setup` or
 include the repository's `docs` directory when deploying the server. When
 `PUBLIC_BASE_URL` is empty, no custom tool is advertised to the agent.
 
-The server pins a pre-release build of `agora-agents` 3.0.0a3 that adds
-`generate_client_token`, installed from a GitHub commit archive until it reaches PyPI. After pulling the update, install
-`server/requirements-dev.txt` in a Python 3.10+ environment and restart the server.
+After pulling an update, install `server/requirements-dev.txt` in a Python 3.10+
+environment and restart the server.
 
 ## Production Security
 

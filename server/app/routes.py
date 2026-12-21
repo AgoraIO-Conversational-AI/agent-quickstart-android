@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import random
 import secrets
 import time
@@ -25,6 +26,8 @@ from .schemas import (
 )
 from .security import build_rate_limiter
 from .session_store import SessionRecord, SessionStore
+
+logger = logging.getLogger("uvicorn.error")
 
 
 def create_router(settings: Settings, store: SessionStore, agora: AgoraClient) -> APIRouter:
@@ -90,6 +93,11 @@ def create_router(settings: Settings, store: SessionStore, agora: AgoraClient) -
         dependencies=throttled,
     )
     async def join(body: JoinRequest) -> JoinResponse:
+        if body.agent_profile and body.agent_profile.strip():
+            raise HTTPException(
+                status_code=400,
+                detail="agent_profile is not supported: the v3 API has no presets. Configure the agent in server/app/agora_client.py.",
+            )
         async with store.join_guard(body.channel_name):
             record = await require_session(store, body.channel_name)
             if record.requester_rtc_uid != body.requester_rtc_uid:
@@ -104,7 +112,6 @@ def create_router(settings: Settings, store: SessionStore, agora: AgoraClient) -
                 agora.join_agent(
                     channel_name=body.channel_name,
                     requester_rtc_uid=body.requester_rtc_uid,
-                    agent_profile=body.agent_profile,
                     system_prompt=body.system_prompt,
                 )
             )
@@ -198,6 +205,8 @@ async def call_agora(awaitable: Any) -> Any:
     try:
         return await awaitable
     except AgoraTimeoutError as exc:
+        logger.warning("%s", exc)
         raise HTTPException(status_code=504, detail=str(exc)) from exc
     except AgoraUpstreamError as exc:
+        logger.warning("%s", exc)
         raise HTTPException(status_code=502, detail=str(exc)) from exc

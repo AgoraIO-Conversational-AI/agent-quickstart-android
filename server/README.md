@@ -2,7 +2,8 @@
 
 This FastAPI service keeps the Agora App Certificate and Conversational AI REST calls off the Android device. It exposes bootstrap, join, interrupt, leave, refresh, speak, think, project guidance, and health endpoints on `http://127.0.0.1:8000` by default. The tunnel provider terminates public HTTPS.
 
-This branch pins a pre-release build of the Agents SDK v3 preview: `agora-agents` 3.0.0a3 plus `generate_client_token`, installed from GitHub by commit until it reaches PyPI. Version 1.1.0 added Conversational AI v2.12 features. Agent sessions still use the inline session API, because interrupt, speak and think are not yet available on v3 Platform sessions.
+The server uses the Agora Agents SDK 3.0.0 and the v3 Conversational AI API. Each conversation starts an ephemeral session from the agent defined in `app/agora_client.py`. The SDK is pinned to a GitHub commit in `requirements.txt`. Replace the pin with `agora-agents==3.0.0` once that version is published to PyPI.
+
 See [text controls and project guidance](../docs/setup.md#text-controls-and-project-guidance)
 for behavior and configuration. Invalid credential lengths are rejected at startup.
 

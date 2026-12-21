@@ -9,20 +9,20 @@ It gives you a Kotlin + Jetpack Compose app backed by a small Python service tha
 - listens for transcript, agent state, and pipeline metrics over RTM
 - lets the user talk, mute, interrupt, and end the session
 - supports typed instructions, direct speech, and queued requests
-- fills long response pauses with generated phrases and static fallbacks
+- fills long response pauses with short phrases
 - optionally looks up the project's setup and troubleshooting guidance
 - keeps the App Certificate and token generation off the Android device
 
-## Release 1.1.0 — Agora Conversational AI v2.12
+## Agora Agents SDK 3.0
 
-This release integrates the Conversational AI Engine's v2.12 features with
-the Agents SDK v3 preview on the Python backend (a pre-release build of
-`agora-agents` 3.0.0a3 that adds `generate_client_token`, pinned by commit until it
-reaches PyPI). Android uses RTC `4.6.4` and RTM
-`2.3.0`. Engine, Python SDK, and Android SDK versions are independent.
+The Python backend uses version 3.0.0 of the `agora-agents` package, which runs on
+the v3 Conversational AI API. Android uses RTC `4.6.4` and RTM `2.3.0`. The Python
+SDK and Android SDK versions are independent.
+
+The server pins the Agora Agents SDK 3.0.0 to a GitHub commit in `server/requirements.txt`. Replace the pin with `agora-agents==3.0.0` once that version is published to PyPI.
 
 See [the changelog](CHANGELOG.md) for the changes and [setup instructions](docs/setup.md#text-controls-and-project-guidance)
-for the new text controls and optional custom tool. Each developer runs their
+for the text controls and optional custom tool. Each developer runs their
 own backend and configures its HTTPS URL before building the Android app.
 
 > [!NOTE]
@@ -168,7 +168,7 @@ Most teams will customize these pieces first:
 1. `ConversationScreen.kt` for UI layout, branding, and session cards
 2. `ConversationViewModel.kt` for app state, button actions, and session orchestration
 3. `AgoraConversationSessionManager.kt` for RTC, RTM, and media behavior
-4. `server/app/agora_client.py` for agent presets, geofence, and model configuration
+4. `server/app/agora_client.py` for instructions, turn detection, and model configuration
 
 ## Build And Test
 

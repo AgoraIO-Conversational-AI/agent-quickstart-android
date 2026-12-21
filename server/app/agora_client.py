@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import secrets
 import time
 from functools import cached_property
 from typing import Any
@@ -8,7 +7,7 @@ from typing import Any
 import httpx
 from agora_agent import Agent, Area, AsyncAgora, DeepgramSTT, MiniMaxTTS, OpenAI
 from agora_agent.agentkit import generate_client_token
-from agora_agent.core.api_error import ApiError
+from agora_agent.v3 import AgoraV3Error, V3TimeoutError
 
 from .config import Settings
 
@@ -25,6 +24,7 @@ class AgoraTimeoutError(TimeoutError):
 
 
 AREA_BY_NAME = {
+    "GLOBAL": Area.US,
     "NORTH_AMERICA": Area.US,
     "US": Area.US,
     "EUROPE": Area.EU,
@@ -35,13 +35,35 @@ AREA_BY_NAME = {
     "CN": Area.CN,
 }
 
+# The app's speak and think options, mapped to the v3 "if_busy" policies.
+SPEAK_IF_BUSY = {"INTERRUPT": "interrupt", "APPEND": "queue", "IGNORE": "drop"}
+THINK_IF_BUSY = {"interrupt": "interrupt", "append": "queue", "ignore": "drop", "inject": "merge"}
+
+# The v3 API accepts at most this many UTF-8 bytes in one speak request.
+MAX_SPEAK_BYTES = 512
+
+
+def split_speech(text: str, limit: int = MAX_SPEAK_BYTES) -> list[str]:
+    """Split text into parts that fit one speak request, between words where possible."""
+    parts: list[str] = []
+    rest = text.strip()
+    while len(rest.encode("utf-8")) > limit:
+        # Decoding with "ignore" drops a character that the byte limit cuts in half.
+        head = rest.encode("utf-8")[:limit].decode("utf-8", "ignore")
+        if not rest[len(head)].isspace():
+            cut = max(head.rfind(" "), head.rfind("\n"))
+            head = head[:cut] if cut > 0 else head
+        parts.append(head.rstrip())
+        rest = rest[len(head):].lstrip()
+    return [*parts, rest]
+
 
 class AgoraClient:
     def __init__(self, settings: Settings, http_client: httpx.AsyncClient | None = None) -> None:
         self.settings = settings
         self._http = http_client or httpx.AsyncClient(timeout=httpx.Timeout(60.0))
         self._owns_http = http_client is None
-        area_name = settings.agora_area.strip().upper()
+        area_name = settings.agora_area.strip().upper() or "GLOBAL"
         if area_name not in AREA_BY_NAME:
             supported = ", ".join(sorted(AREA_BY_NAME))
             raise ValueError(f"Unsupported AGORA_AREA '{settings.agora_area}'. Use one of: {supported}.")
@@ -50,7 +72,7 @@ class AgoraClient:
 
     @cached_property
     def _client(self) -> AsyncAgora:
-        # Built on first use: SDK v3 rejects a missing App Certificate at construction,
+        # Built on first use: the SDK rejects a missing App Certificate at construction,
         # so deferring lets Settings.validate() report misconfiguration at startup first.
         return AsyncAgora(
             area=self._area,
@@ -95,69 +117,43 @@ class AgoraClient:
                 },
             })
         return (
-            Agent(
-                client=self._client,
-                turn_detection={
-                    "config": {
-                        "speech_threshold": 0.5,
-                        "start_of_speech": {
-                            "mode": "vad",
-                            "vad_config": {
-                                "interrupt_duration_ms": 160,
-                                "prefix_padding_ms": 800,
-                            },
-                        },
-                        "end_of_speech": {
-                            "mode": "vad",
-                            "vad_config": {"silence_duration_ms": 640},
-                        },
-                    },
+            Agent(client=self._client)
+            .with_instructions(system_prompt or DEFAULT_SYSTEM_PROMPT)
+            .with_greeting("Hi there!")
+            .with_turn_detection({
+                "speech_threshold": 0.5,
+                "start_of_speech": {
+                    "type": "vad",
+                    "interrupt_duration_ms": 160,
+                    "prefix_padding_ms": 800,
                 },
-                interruption={"enable": True, "mode": "start_of_speech"},
-                filler_words={
-                    "enable": True,
-                    "trigger": {
-                        "mode": "fixed_time",
-                        "fixed_time_config": {"response_wait_ms": 1500},
-                    },
-                    "content": {
-                        "mode": "generated",
-                        "static_config": {
-                            "phrases": [
-                                "Let me think that through.",
-                                "One moment, please.",
-                                "Give me a moment.",
-                                "I'm working on that.",
-                            ],
-                            "selection_rule": "shuffle",
-                        },
-                        "generated_config": {
-                            "prompt": "Briefly acknowledge that you are processing the request. Do not answer it or claim to have performed any action.",
-                            "fallback_strategy": "static",
-                        },
-                    },
+                "end_of_speech": {"type": "vad", "silence_duration_ms": 640},
+                "interruption": {"mode": "start_of_speech"},
+            })
+            # Generated filler phrases need an LLM with your own API key. This agent uses
+            # an Agora-managed LLM, so it plays fixed phrases.
+            .with_filler_words({
+                "trigger": {"response_wait_ms": 1500},
+                "content": {
+                    "mode": "static",
+                    "phrases": [
+                        "Let me think that through.",
+                        "One moment, please.",
+                        "Give me a moment.",
+                        "I'm working on that.",
+                    ],
+                    "selection_rule": "shuffle",
                 },
-                advanced_features={"enable_rtm": True, "enable_tools": bool(tools)},
-                parameters={
-                    "audio_scenario": "chorus",
-                    "data_channel": "rtm",
-                    "enable_error_message": True,
-                    "enable_metrics": True,
-                },
-            )
+            })
             .with_stt(DeepgramSTT(model=self.settings.asr_model, language="en"))
             .with_llm(
                 OpenAI(
                     model=self.settings.llm_model,
-                    system_messages=[
-                        {"role": "system", "content": system_prompt or DEFAULT_SYSTEM_PROMPT}
-                    ],
-                    greeting_message="Hi there!",
                     failure_message="Please wait a moment.",
                     max_history=15,
                     max_tokens=1024,
                     temperature=0.7,
-                    top_p=0.95,
+                    top_p=0.9,
                     tools=tools or None,
                 )
             )
@@ -173,24 +169,21 @@ class AgoraClient:
         self,
         channel_name: str,
         requester_rtc_uid: int,
-        agent_profile: str | None = None,
         system_prompt: str | None = None,
     ) -> dict[str, Any]:
-        session = self._build_agent(system_prompt).create_async_session(
-            channel=channel_name,
-            agent_uid=str(self.settings.agent_uid),
-            remote_uids=[str(requester_rtc_uid)],
-            name=f"android-server-agent-{int(time.time())}-{secrets.randbelow(9000) + 1000}",
-            idle_timeout=30,
-            preset=agent_profile,
-            expires_in=self.settings.token_expiry_seconds,
-            debug=False,
-        )
         try:
+            session = self._build_agent(system_prompt).create_async_session(
+                channel=channel_name,
+                agent_uid=str(self.settings.agent_uid),
+                remote_uids=[str(requester_rtc_uid)],
+                idle_timeout=30,
+                audio_scenario="chorus",
+            )
+            # In v3 this is the agent_session_id. The app knows it as agent_id.
             agent_id = await session.start()
-        except httpx.TimeoutException as exc:
+        except V3TimeoutError as exc:
             raise AgoraTimeoutError("Agora request timed out.") from exc
-        except (ApiError, httpx.HTTPError, RuntimeError, ValueError) as exc:
+        except (AgoraV3Error, RuntimeError, ValueError) as exc:
             raise AgoraUpstreamError(f"Agora Conversational AI start failed: {exc}") from exc
         if not agent_id:
             raise AgoraUpstreamError("Agora response did not include agent_id.")
@@ -205,42 +198,53 @@ class AgoraClient:
         session = self._require_session(agent_id, channel_name)
         try:
             await session.interrupt()
-        except httpx.TimeoutException as exc:
+        except V3TimeoutError as exc:
             raise AgoraTimeoutError("Agora interrupt request timed out.") from exc
-        except (ApiError, httpx.HTTPError, RuntimeError) as exc:
+        except (AgoraV3Error, RuntimeError) as exc:
             raise AgoraUpstreamError(f"Agora agent interrupt failed: {exc}") from exc
 
     async def speak(self, agent_id: str, channel_name: str, text: str, priority: str, interruptable: bool) -> None:
         session = self._require_session(agent_id, channel_name)
+        parts = split_speech(text)
+        if priority == "IGNORE" and len(parts) > 1:
+            # Once the first part plays, the agent is busy and the rest would be dropped.
+            raise AgoraUpstreamError(f"Speech with priority IGNORE is limited to {MAX_SPEAK_BYTES} UTF-8 bytes.")
         try:
-            await session.say(text, priority=priority, interruptable=interruptable)
-        except httpx.TimeoutException as exc:
+            for index, part in enumerate(parts):
+                await session.speak(
+                    part,
+                    if_busy=SPEAK_IF_BUSY[priority] if index == 0 else "queue",
+                    interruption="inherit" if interruptable else "off",
+                )
+        except V3TimeoutError as exc:
             raise AgoraTimeoutError("Agora speech request timed out.") from exc
-        except (ApiError, httpx.HTTPError, RuntimeError, ValueError) as exc:
+        except (AgoraV3Error, RuntimeError, ValueError) as exc:
             raise AgoraUpstreamError(f"Agora speech request failed: {exc}") from exc
 
     async def think(self, agent_id: str, channel_name: str, text: str, on_listening_action: str, on_thinking_action: str, on_speaking_action: str, interruptable: bool) -> None:
         session = self._require_session(agent_id, channel_name)
         try:
-            await session.think(
-                text,
-                on_listening_action=on_listening_action,
-                on_thinking_action=on_thinking_action,
-                on_speaking_action=on_speaking_action,
-                interruptable=interruptable,
+            await session.inject(
+                [{"role": "user", "content": text}],
+                if_busy={
+                    "listening": THINK_IF_BUSY[on_listening_action],
+                    "thinking": THINK_IF_BUSY[on_thinking_action],
+                    "speaking": THINK_IF_BUSY[on_speaking_action],
+                },
+                interruption="inherit" if interruptable else "off",
             )
-        except httpx.TimeoutException as exc:
+        except V3TimeoutError as exc:
             raise AgoraTimeoutError("Agora instruction request timed out.") from exc
-        except (ApiError, httpx.HTTPError, RuntimeError, ValueError) as exc:
+        except (AgoraV3Error, RuntimeError, ValueError) as exc:
             raise AgoraUpstreamError(f"Agora instruction request failed: {exc}") from exc
 
     async def leave_agent(self, agent_id: str, channel_name: str) -> None:
         session = self._require_session(agent_id, channel_name)
         try:
             await session.stop()
-        except httpx.TimeoutException as exc:
+        except V3TimeoutError as exc:
             raise AgoraTimeoutError("Agora stop request timed out.") from exc
-        except (ApiError, httpx.HTTPError, RuntimeError) as exc:
+        except (AgoraV3Error, RuntimeError) as exc:
             raise AgoraUpstreamError(f"Agora agent stop failed: {exc}") from exc
         self._sessions.pop(agent_id, None)
 
