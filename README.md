@@ -2,6 +2,8 @@
 
 This repository is a template-style Android starter for building a Voice AI app with Agora Conversational AI.
 
+> **Prerelease SDK.** The Python backend uses the Agora Agents Python SDK v3 beta, `agora-agents==3.0.0b1`.
+
 It gives you a Kotlin + Jetpack Compose app backed by a small Python service that:
 
 - joins an Agora RTC channel
@@ -19,7 +21,7 @@ The Python backend uses version 3.0.0 beta (`3.0.0b1`) of the `agora-agents` pac
 the v3 Conversational AI API. Android uses RTC `4.6.4` and RTM `2.3.0`. The Python
 SDK and Android SDK versions are independent.
 
-The server pins the Agora Agents SDK 3.0.0 beta (`3.0.0b1`) to a GitHub commit in `server/requirements.txt`. Replace the pin with `agora-agents==3.0.0b1`, the v3 beta, once it is published to PyPI.
+`server/requirements.txt` pins `agora-agents==3.0.0b1`. pip installs a prerelease only when it is pinned exactly.
 
 The v2 quickstart is on the [`v2` branch](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android/tree/v2).
 

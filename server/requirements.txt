@@ -1,5 +1,5 @@
-# Agora Agents SDK 3.0.0 beta (3.0.0b1), pinned by commit. Replace with agora-agents==3.0.0b1 once it is published.
-agora-agents @ https://github.com/AgoraIO/agora-agents-python/archive/eb69970702bcab862a33248ead6d438df1a9963b.zip
+# Agora Agents SDK 3.0.0 beta. pip installs a prerelease only when it is pinned exactly.
+agora-agents==3.0.0b1
 fastapi>=0.115.0,<1.0.0
 httpx>=0.27.0,<1.0.0
 python-dotenv>=1.0.0,<2.0.0
