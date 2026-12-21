@@ -23,3 +23,6 @@ local.properties
 /server/.pytest_cache
 /server/app/__pycache__
 /server/tests/__pycache__
+
+# Local Agora project settings
+/.agora/
