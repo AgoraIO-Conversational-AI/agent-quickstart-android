@@ -13,7 +13,14 @@ It gives you a Kotlin + Jetpack Compose app backed by a small Python service tha
 - optionally looks up the project's setup and troubleshooting guidance
 - keeps the App Certificate and token generation off the Android device
 
-> **This is the v2 quickstart.** It uses [Agents SDK v2](https://github.com/AgoraIO/agora-agents-python/tree/release/v2.x) and still receives fixes. For v3, use the [`v3` branch](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android/tree/v3) until it moves to `main`.
+> **This is the v2 quickstart.** It uses Agents SDK v2 and still receives fixes. For new projects, use v3 from the [`v3` branch](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android/tree/v3), which moves to `main` when v3 is released.
+>
+> While projects move to v3, `v2` is this repository's default branch. A plain `git clone`, or an Agora CLI command without `--ref`, gets v2. To get v3:
+>
+> ```bash
+> agora quickstart create my-app --template android --ref v3 --project <your-project>
+> git clone --branch v3 https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android.git
+> ```
 
 ## Release 1.1.0 — Agora Conversational AI v2.12
 
