@@ -21,6 +21,8 @@ SDK and Android SDK versions are independent.
 
 The server pins the Agora Agents SDK 3.0.0 to a GitHub commit in `server/requirements.txt`. Replace the pin with `agora-agents==3.0.0` once that version is published to PyPI.
 
+The v2 quickstart is on the [`v2` branch](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android/tree/v2).
+
 See [the changelog](CHANGELOG.md) for the changes and [setup instructions](docs/setup.md#text-controls-and-project-guidance)
 for the text controls and optional custom tool. Each developer runs their
 own backend and configures its HTTPS URL before building the Android app.

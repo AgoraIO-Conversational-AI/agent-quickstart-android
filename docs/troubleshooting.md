@@ -25,7 +25,7 @@ Check:
 - the project supports RTC and RTM
 - the App Certificate value is complete and correct
 - `TTS_MODEL` in `server/.env.local` is spelled `speech-2.6-turbo`. The v3 API rejects `speech_2_6_turbo`.
-- `AGORA_AREA` isn't `CHINA` or `CN`. The v3 API supports global regions only.
+- `AGORA_AREA` is empty or one of the values in [setup](setup.md).
 
 ## Text Or Interrupt Request Fails Right After Joining
 

@@ -117,7 +117,7 @@ Required in `server/.env.local`:
 - `AGORA_APP_ID`
 - `AGORA_APP_CERTIFICATE`
 
-`AGORA_AREA` is optional and defaults to `GLOBAL`. It also accepts `NORTH_AMERICA`, `US`, `EUROPE`, `EU`, `ASIA_PACIFIC`, and `AP`. All of these use the same v3 API host, `https://agents.api.agora.io`. The v3 API supports global regions only, so starting an agent with `CHINA` or `CN` returns an error.
+`AGORA_AREA` is optional and defaults to `GLOBAL`. It also accepts `NORTH_AMERICA`, `US`, `EUROPE`, `EU`, `ASIA_PACIFIC`, and `AP`. All of these use the same v3 API host, `https://agents.api.agora.io`.
 
 ## Default Agent Setup
 
