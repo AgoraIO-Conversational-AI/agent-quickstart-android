@@ -259,7 +259,7 @@ async def test_network_failures_become_server_errors(error, expected):
 
 
 @pytest.mark.asyncio
-async def test_area_defaults_to_global_and_mainland_china_fails_before_any_request():
+async def test_area_defaults_to_global_and_cn_fails_before_any_request():
     requests = []
 
     def handle(request):
@@ -272,7 +272,7 @@ async def test_area_defaults_to_global_and_mainland_china_fails_before_any_reque
             await AgoraClient(Settings(**credentials, agora_area=area), http_client).join_agent("room-a", 42)
         assert {str(request.url) for request in requests} == {f"{SESSIONS_URL}/ephemeral"}
         requests.clear()
-        with pytest.raises(AgoraUpstreamError, match="mainland China"):
+        with pytest.raises(AgoraUpstreamError, match="v2.21"):
             await AgoraClient(Settings(**credentials, agora_area="CN"), http_client).join_agent("room-a", 42)
     assert not requests
 

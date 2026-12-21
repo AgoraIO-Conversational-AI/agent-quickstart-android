@@ -24,7 +24,7 @@ API. The Android app and the endpoints it calls are unchanged.
   presets. The Android app never sent it.
 - The settings that turned on pipeline metrics and error messages. The v3 API has no
   equivalent.
-- Mainland China sessions. The v3 API doesn't cover that region yet.
+- The `CN` area. The v3 API supports global regions only.
 
 ### Upgrade
 
