@@ -14,8 +14,6 @@ It gives you a Kotlin + Jetpack Compose app backed by a small Python service tha
 - keeps the App Certificate and token generation off the Android device
 
 > **This is the v2 quickstart.** It uses [Agents SDK v2](https://github.com/AgoraIO/agora-agents-python/tree/release/v2.x) and still receives fixes. For v3, use the [`v3` branch](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android/tree/v3) until it moves to `main`.
->
-> The server uses the region in `AGORA_AREA`, but its default providers are global.
 
 ## Release 1.1.0 — Agora Conversational AI v2.12
 
