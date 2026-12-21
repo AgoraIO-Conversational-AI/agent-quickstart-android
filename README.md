@@ -15,11 +15,11 @@ It gives you a Kotlin + Jetpack Compose app backed by a small Python service tha
 
 ## Agora Agents SDK 3.0
 
-The Python backend uses version 3.0.0 of the `agora-agents` package, which runs on
+The Python backend uses version 3.0.0 beta (`3.0.0b1`) of the `agora-agents` package, which runs on
 the v3 Conversational AI API. Android uses RTC `4.6.4` and RTM `2.3.0`. The Python
 SDK and Android SDK versions are independent.
 
-The server pins the Agora Agents SDK 3.0.0 to a GitHub commit in `server/requirements.txt`. Replace the pin with `agora-agents==3.0.0` once that version is published to PyPI.
+The server pins the Agora Agents SDK 3.0.0 beta (`3.0.0b1`) to a GitHub commit in `server/requirements.txt`. Replace the pin with `agora-agents==3.0.0b1`, the v3 beta, once it is published to PyPI.
 
 The v2 quickstart is on the [`v2` branch](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android/tree/v2).
 

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-The Python backend now uses the Agora Agents SDK 3.0.0 and the v3 Conversational AI
+The Python backend now uses the Agora Agents SDK 3.0.0 beta (`3.0.0b1`) and the v3 Conversational AI
 API. The Android app and the endpoints it calls are unchanged.
 
 ### Changed
