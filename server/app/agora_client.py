@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 from agora_agent import Agent, Area, AsyncAgora, DeepgramSTT, MiniMaxTTS, OpenAI
 from agora_agent.agentkit import generate_client_token
+from agora_agent.agentkit.vendors import AliyunLLM, FengmingSTT, MiniMaxCNTTS
 from agora_agent.core.api_error import ApiError
 
 from .config import Settings
@@ -34,6 +35,18 @@ AREA_BY_NAME = {
     "CN": Area.CN,
 }
 
+# Managed provider defaults.
+DEFAULT_LLM_MODEL = "gpt-4o-mini"
+DEFAULT_TTS_MODEL = "speech_2_6_turbo"
+DEFAULT_TTS_VOICE_ID = "English_captivating_female1"
+
+# Provider defaults for Console regions that need your own LLM and TTS keys.
+REGIONAL_LLM_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
+REGIONAL_LLM_MODEL = "qwen-plus"
+REGIONAL_TTS_MODEL = "speech-01-turbo"
+REGIONAL_TTS_VOICE_ID = "female-shaonv"
+REGIONAL_TTS_SAMPLE_RATE = 16000
+
 
 class AgoraClient:
     def __init__(self, settings: Settings, http_client: httpx.AsyncClient | None = None) -> None:
@@ -44,13 +57,31 @@ class AgoraClient:
         if area_name not in AREA_BY_NAME:
             supported = ", ".join(sorted(AREA_BY_NAME))
             raise ValueError(f"Unsupported AGORA_AREA '{settings.agora_area}'. Use one of: {supported}.")
+        self._area = AREA_BY_NAME[area_name]
+        if self._uses_regional_providers:
+            missing = [
+                name
+                for name, value in (
+                    ("LLM_API_KEY", settings.llm_api_key),
+                    ("TTS_API_KEY", settings.tts_api_key),
+                )
+                if not value
+            ]
+            if missing:
+                raise ValueError(
+                    f"This AGORA_AREA uses your own provider keys; set {' and '.join(missing)} in server/.env.local."
+                )
         self._client = AsyncAgora(
-            area=AREA_BY_NAME[area_name],
+            area=self._area,
             app_id=settings.agora_app_id,
             app_certificate=settings.agora_app_certificate,
             httpx_client=self._http,
         )
         self._sessions: dict[str, tuple[str, Any]] = {}
+
+    @property
+    def _uses_regional_providers(self) -> bool:
+        return self._area == Area.CN
 
     def create_user_tokens(self, channel_name: str, rtc_uid: int) -> tuple[str, str, int]:
         # One RTC + RTM token serves as both the app's RTC and RTM token. It has no
@@ -87,7 +118,7 @@ class AgoraClient:
                     "timeout_ms": 5000,
                 },
             })
-        return (
+        agent = (
             Agent(
                 client=self._client,
                 turn_detection={
@@ -138,26 +169,52 @@ class AgoraClient:
                     "enable_metrics": True,
                 },
             )
-            .with_stt(DeepgramSTT(model=self.settings.asr_model, language="en"))
+        )
+        llm_options = {
+            "system_messages": [
+                {"role": "system", "content": system_prompt or DEFAULT_SYSTEM_PROMPT}
+            ],
+            "greeting_message": "Hi there!",
+            "failure_message": "Please wait a moment.",
+            "max_history": 15,
+            "max_tokens": 1024,
+            "temperature": 0.7,
+            "top_p": 0.95,
+            "tools": tools or None,
+        }
+        if self._uses_regional_providers:
+            # Some Console regions use different default providers with your own keys.
+            return (
+                agent.with_stt(FengmingSTT())
+                .with_llm(
+                    AliyunLLM(
+                        api_key=self.settings.llm_api_key,
+                        base_url=self.settings.llm_url or REGIONAL_LLM_URL,
+                        model=self.settings.llm_model or REGIONAL_LLM_MODEL,
+                        **llm_options,
+                    )
+                )
+                .with_tts(
+                    MiniMaxCNTTS(
+                        key=self.settings.tts_api_key,
+                        model=self.settings.tts_model or REGIONAL_TTS_MODEL,
+                        voice_id=self.settings.tts_voice_id or REGIONAL_TTS_VOICE_ID,
+                        sample_rate=REGIONAL_TTS_SAMPLE_RATE,
+                    )
+                )
+            )
+        return (
+            agent.with_stt(DeepgramSTT(model=self.settings.asr_model, language="en"))
             .with_llm(
                 OpenAI(
-                    model=self.settings.llm_model,
-                    system_messages=[
-                        {"role": "system", "content": system_prompt or DEFAULT_SYSTEM_PROMPT}
-                    ],
-                    greeting_message="Hi there!",
-                    failure_message="Please wait a moment.",
-                    max_history=15,
-                    max_tokens=1024,
-                    temperature=0.7,
-                    top_p=0.95,
-                    tools=tools or None,
+                    model=self.settings.llm_model or DEFAULT_LLM_MODEL,
+                    **llm_options,
                 )
             )
             .with_tts(
                 MiniMaxTTS(
-                    model=self.settings.tts_model,
-                    voice_id=self.settings.tts_voice_id,
+                    model=self.settings.tts_model or DEFAULT_TTS_MODEL,
+                    voice_id=self.settings.tts_voice_id or DEFAULT_TTS_VOICE_ID,
                 )
             )
         )

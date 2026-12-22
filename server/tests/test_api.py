@@ -273,3 +273,125 @@ def test_user_tokens_are_rtc_and_rtm_only():
     assert rtc_token == rtm_token
     # The app token must not carry the ConvoAI service (9), which authenticates REST calls.
     assert _token_services(rtc_token) == {1: "4321", 2: "4321"}
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ("US", "US"),
+        ("us", "US"),
+        (" EU ", "EU"),
+        ("ap", "AP"),
+        ("CN", "CN"),
+        ("NORTH_AMERICA", "US"),
+        ("europe", "EU"),
+        ("ASIA_PACIFIC", "AP"),
+        ("CHINA", "CN"),
+    ],
+)
+def test_area_names_map_to_sdk_areas(value, expected):
+    from agora_agent import Area
+
+    sdk_settings = Settings(
+        agora_app_id="0" * 32,
+        agora_app_certificate="1" * 32,
+        agora_area=value,
+        llm_api_key="llm-key",
+        tts_api_key="tts-key",
+    )
+    assert AgoraClient(sdk_settings)._area == getattr(Area, expected)
+
+
+def test_settings_default_to_us_and_provider_defaults(monkeypatch):
+    for key in ("AGORA_AREA", "LLM_MODEL", "TTS_MODEL", "TTS_VOICE_ID", "LLM_API_KEY", "TTS_API_KEY", "LLM_URL"):
+        monkeypatch.setenv(key, "")
+    monkeypatch.setattr("app.config.load_dotenv", lambda *args, **kwargs: False)
+    loaded = Settings.from_env()
+    assert loaded.agora_area == "US"
+    assert loaded.llm_model == ""
+    assert loaded.tts_model == ""
+
+
+def test_regional_area_requires_provider_keys():
+    base = {"agora_app_id": "0" * 32, "agora_app_certificate": "1" * 32, "agora_area": "CN"}
+    with pytest.raises(ValueError) as excinfo:
+        AgoraClient(Settings(**base))
+    assert "LLM_API_KEY" in str(excinfo.value) and "TTS_API_KEY" in str(excinfo.value)
+
+    with pytest.raises(ValueError) as excinfo:
+        AgoraClient(Settings(**base, llm_api_key="llm-key"))
+    assert "TTS_API_KEY" in str(excinfo.value)
+    assert "LLM_API_KEY" not in str(excinfo.value)
+
+
+async def _join_payload(sdk_settings):
+    requests = []
+
+    def handle(request):
+        requests.append(request)
+        return httpx.Response(200, json={"agent_id": "agent-1", "create_ts": 1_700_000_000})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as http_client:
+        agora = AgoraClient(sdk_settings, http_client=http_client)
+        await agora.join_agent(channel_name="room-a", requester_rtc_uid=42)
+    return requests[0], json.loads(requests[0].content)
+
+
+@pytest.mark.asyncio
+async def test_default_area_uses_managed_providers():
+    _, payload = await _join_payload(Settings(agora_app_id="0" * 32, agora_app_certificate="1" * 32))
+    properties = payload["properties"]
+    assert properties["asr"]["vendor"] == "deepgram"
+    assert payload["preset"] == "deepgram_nova_3,openai_gpt_4o_mini,minimax_speech_2_6_turbo"
+    assert "api_key" not in properties["llm"]
+    assert properties["tts"]["vendor"] == "minimax"
+    assert "key" not in properties["tts"].get("params", {})
+
+
+@pytest.mark.asyncio
+async def test_regional_area_uses_regional_providers():
+    request, payload = await _join_payload(
+        Settings(
+            agora_app_id="0" * 32,
+            agora_app_certificate="1" * 32,
+            agora_area="china",
+            llm_api_key="llm-key",
+            tts_api_key="tts-key",
+        )
+    )
+    properties = payload["properties"]
+    assert "/cn/api/" in request.url.path
+    assert properties["asr"]["vendor"] == "fengming"
+    llm = properties["llm"]
+    assert llm["vendor"] == "aliyun"
+    assert llm["api_key"] == "llm-key"
+    assert llm["url"] == "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
+    assert llm["params"]["model"] == "qwen-plus"
+    tts = properties["tts"]
+    assert tts["vendor"] == "minimax"
+    assert tts["params"]["key"] == "tts-key"
+    assert tts["params"]["model"] == "speech-01-turbo"
+    assert tts["params"]["voice_setting"]["voice_id"] == "female-shaonv"
+    assert tts["params"]["audio_setting"] == {"sample_rate": 16000}
+
+
+@pytest.mark.asyncio
+async def test_regional_area_honors_overrides():
+    _, payload = await _join_payload(
+        Settings(
+            agora_app_id="0" * 32,
+            agora_app_certificate="1" * 32,
+            agora_area="CN",
+            llm_api_key="llm-key",
+            tts_api_key="tts-key",
+            llm_url="https://llm.example.com/v1/chat/completions",
+            llm_model="qwen-max",
+            tts_model="speech-02-turbo",
+            tts_voice_id="male-qn-qingse",
+        )
+    )
+    properties = payload["properties"]
+    assert properties["llm"]["url"] == "https://llm.example.com/v1/chat/completions"
+    assert properties["llm"]["params"]["model"] == "qwen-max"
+    assert properties["tts"]["params"]["model"] == "speech-02-turbo"
+    assert properties["tts"]["params"]["voice_setting"]["voice_id"] == "male-qn-qingse"
