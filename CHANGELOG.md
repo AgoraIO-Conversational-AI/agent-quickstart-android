@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased
+
+The Python backend now uses the Agora Agents SDK 3.0.0 beta (`3.0.0b1`) and the v3 Conversational AI
+API. The Android app and the endpoints it calls are unchanged.
+
+### Changed
+
+- Conversations run as v3 ephemeral sessions. The `agent_id` returned by `join` is
+  the v3 session ID.
+- `think` uses the v3 `inject` action, and `speak` uses the v3 `speak` action.
+- Text over 512 UTF-8 bytes, the v3 limit for one speech request, is read aloud in
+  several queued parts.
+- Filler phrases are fixed instead of generated. The v3 API generates phrases only
+  for an LLM with your own API key.
+- The LLM `top_p` is `0.9`, because the v3 API rejects `0.95`.
+- `AGORA_AREA` is optional and defaults to `GLOBAL`.
+- Failed Agora requests are logged as well as returned to the app.
+
+### Removed
+
+- `join` returns `400` for a non-empty `agent_profile`, because the v3 API has no
+  presets. The Android app never sent it.
+- The settings that turned on pipeline metrics and error messages. The v3 API has no
+  equivalent.
+
+### Upgrade
+
+1. Install `server/requirements-dev.txt` again.
+2. If `server/.env.local` sets `TTS_MODEL=speech_2_6_turbo`, change it to
+   `speech-2.6-turbo`. The v3 API rejects the old spelling.
+3. Restart the backend. You don't need to rebuild the app.
+
 ## 1.1.0 — 2026-09-15
 
 Integrates features from [Agora Conversational AI Engine v2.12](https://docs.agora.io/en/ai/release-notes#v212).

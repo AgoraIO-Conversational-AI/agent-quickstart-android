@@ -24,6 +24,12 @@ Check:
 - `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE` belong to the same project
 - the project supports RTC and RTM
 - the App Certificate value is complete and correct
+- `TTS_MODEL` in `server/.env.local` is spelled `speech-2.6-turbo`. The v3 API rejects `speech_2_6_turbo`.
+- `AGORA_AREA` is empty or one of the values in [setup](setup.md).
+
+## Text Or Interrupt Request Fails Right After Joining
+
+An error that contains `TaskNotRunning` means the agent is still starting, or has already ended. Wait until you hear the greeting, then try again.
 
 ## RTM Login Or Transcript Flow Fails
 
@@ -37,7 +43,7 @@ Check:
 
 Check:
 
-- the generated requester RTC UID is passed in `remote_rtc_uids`
+- the generated requester RTC UID is passed in `subscribe_uids`
 - `AGORA_AGENT_UID` does not collide with the local user UID
 - the app joined RTC before you started speaking
 
@@ -45,7 +51,7 @@ Check:
 
 Check:
 
-- the join payload includes `parameters.enable_metrics=true`
+- the v3 API has no setting that turns metrics on, so sessions may not send them
 - RTM subscription succeeds for the same channel name
 - your UI is wired to display metrics if you add a metrics panel
 

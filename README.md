@@ -2,6 +2,8 @@
 
 This repository is a template-style Android starter for building a Voice AI app with Agora Conversational AI.
 
+> **Prerelease SDK.** The Python backend uses the Agora Agents Python SDK v3 beta, `agora-agents==3.0.0b1`.
+
 It gives you a Kotlin + Jetpack Compose app backed by a small Python service that:
 
 - joins an Agora RTC channel
@@ -9,18 +11,22 @@ It gives you a Kotlin + Jetpack Compose app backed by a small Python service tha
 - listens for transcript, agent state, and pipeline metrics over RTM
 - lets the user talk, mute, interrupt, and end the session
 - supports typed instructions, direct speech, and queued requests
-- fills long response pauses with generated phrases and static fallbacks
+- fills long response pauses with short phrases
 - optionally looks up the project's setup and troubleshooting guidance
 - keeps the App Certificate and token generation off the Android device
 
-## Release 1.1.0 — Agora Conversational AI v2.12
+## Agora Agents SDK 3.0
 
-This release integrates the Conversational AI Engine's v2.12 features with
-`agora-agents==2.8.1` on the Python backend. Android uses RTC `4.6.4` and RTM
-`2.3.0`. Engine, Python SDK, and Android SDK versions are independent.
+The Python backend uses version 3.0.0 beta (`3.0.0b1`) of the `agora-agents` package, which runs on
+the v3 Conversational AI API. Android uses RTC `4.6.4` and RTM `2.3.0`. The Python
+SDK and Android SDK versions are independent.
+
+`server/requirements.txt` pins `agora-agents==3.0.0b1`. pip installs a prerelease only when it is pinned exactly.
+
+The v2 quickstart is on the [`v2` branch](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android/tree/v2).
 
 See [the changelog](CHANGELOG.md) for the changes and [setup instructions](docs/setup.md#text-controls-and-project-guidance)
-for the new text controls and optional custom tool. Each developer runs their
+for the text controls and optional custom tool. Each developer runs their
 own backend and configures its HTTPS URL before building the Android app.
 
 > [!NOTE]
@@ -166,7 +172,7 @@ Most teams will customize these pieces first:
 1. `ConversationScreen.kt` for UI layout, branding, and session cards
 2. `ConversationViewModel.kt` for app state, button actions, and session orchestration
 3. `AgoraConversationSessionManager.kt` for RTC, RTM, and media behavior
-4. `server/app/agora_client.py` for agent presets, geofence, and model configuration
+4. `server/app/agora_client.py` for instructions, turn detection, and model configuration
 
 ## Build And Test
 
@@ -205,4 +211,4 @@ JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradle
 
 ## Security Note
 
-`AGORA_APP_CERTIFICATE` stays in `server/.env.local` and is never compiled into Android. The Python server generates the Android user's RTC/RTM token and uses the Agora Python SDK to start, interrupt, and stop the agent. A development tunnel URL is public while the tunnel is running, so stop the tunnel when testing is complete and add appropriate application authentication before adapting this demo for production.
+`AGORA_APP_CERTIFICATE` stays in `server/.env.local` and is never compiled into Android. The Python server generates the Android user's RTC/RTM token with `generate_client_token`, which carries no Conversational AI service, so the app cannot call the Conversational AI REST API with it. The server uses the Agora Python SDK to start, interrupt, and stop the agent. A development tunnel URL is public while the tunnel is running, so stop the tunnel when testing is complete and add appropriate application authentication before adapting this demo for production.
