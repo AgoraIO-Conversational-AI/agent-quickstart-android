@@ -16,7 +16,7 @@ The easiest path is to let the Agora CLI scaffold the app, bind an Agora project
 curl -fsSL https://dl.agora.io/cli/install.sh | sh
 agora --help
 agora login
-agora init my-android-demo --template android
+agora quickstart create my-android-demo --template android --ref v2 --project <your-project>
 cd my-android-demo
 python3 -m venv server/.venv
 source server/.venv/bin/activate
@@ -34,7 +34,7 @@ In another terminal, start a tunnel, configure Android with its public HTTPS URL
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew :app:assembleDebug
 ```
 
-`agora init` clones this starter, selects or creates an Agora project, and writes `.agora/project.json`. Agora credentials remain in `server/.env.local`.
+`agora quickstart create` clones this starter, uses the Agora project you name, and writes `.agora/project.json`. Agora credentials remain in `server/.env.local`.
 
 ## Working From A Clone
 
@@ -164,7 +164,7 @@ The `getProjectGuidance` tool calls `GET /v1/tools/guidance?topic=setup` or
 include the repository's `docs` directory when deploying the server. When
 `PUBLIC_BASE_URL` is empty, no custom tool is advertised to the agent.
 
-The server pins a pre-release build of `agora-agents` 2.13.0 that adds `generate_client_token`, installed from a GitHub commit archive until it reaches PyPI. After pulling the update, install
+The server pins `agora-agents` to v2 (2.21.0 or later). After pulling the update, install
 `server/requirements-dev.txt` in a Python 3.10+ environment and restart the server.
 
 ## Production Security

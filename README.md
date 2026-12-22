@@ -13,10 +13,19 @@ It gives you a Kotlin + Jetpack Compose app backed by a small Python service tha
 - optionally looks up the project's setup and troubleshooting guidance
 - keeps the App Certificate and token generation off the Android device
 
+> **This is the v2 quickstart.** It uses Agents SDK v2 and still receives fixes. For new projects, use v3 from the [`v3` branch](https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android/tree/v3), which moves to `main` when v3 is released.
+>
+> While projects move to v3, `v2` is this repository's default branch. A plain `git clone`, or an Agora CLI command without `--ref`, gets v2. To get v3:
+>
+> ```bash
+> agora quickstart create my-app --template android --ref v3 --project <your-project>
+> git clone --branch v3 https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android.git
+> ```
+
 ## Release 1.1.0 — Agora Conversational AI v2.12
 
 This release integrates the Conversational AI Engine's v2.12 features with
-the Python backend, which pins a pre-release build of `agora-agents` 2.13.0 that adds `generate_client_token`, installed from a GitHub commit archive until it reaches PyPI. Android uses RTC `4.6.4` and RTM
+the Python backend, which pins `agora-agents` to v2 (2.21.0 or later). Android uses RTC `4.6.4` and RTM
 `2.3.0`. Engine, Python SDK, and Android SDK versions are independent.
 
 See [the changelog](CHANGELOG.md) for the changes and [setup instructions](docs/setup.md#text-controls-and-project-guidance)
@@ -54,16 +63,16 @@ agora login
 The recommended path lets the CLI clone the template and bind an Agora project. Replace `my-android-demo` with your app folder name:
 
 ```bash
-agora init my-android-demo --template android
+agora quickstart create my-android-demo --template android --ref v2 --project <your-project>
 cd my-android-demo
 ```
 
-`agora init` selects or creates an Agora project and records the project binding in `.agora/project.json`.
+This command uses the Agora project you name and records the project binding in `.agora/project.json`.
 
 To work from an existing clone instead:
 
 ```bash
-git clone https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android.git
+git clone --branch v2 https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android.git
 cd agent-quickstart-android
 ```
 
@@ -80,7 +89,7 @@ agora project env write server/.env.local --template standard
 ./server/run.sh
 ```
 
-The command above uses the project selected by `agora init`. For an existing clone, select the project explicitly instead:
+The command above uses the project you chose when creating the app. For an existing clone, select the project explicitly instead:
 
 ```bash
 agora project env write server/.env.local \
