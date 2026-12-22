@@ -57,19 +57,20 @@ agora login
 
 ### 2. Get the quickstart
 
-The recommended path lets the CLI clone the template and bind an Agora project. Replace `my-android-demo` with your app folder name:
+Use `--ref main` to get the V3 quickstart. Replace `my-agent-demo` with your Agora project name or ID.
+If you need a new project, run `agora project create my-agent-demo --feature rtc --feature convoai` after signing in.
 
 ```bash
-agora init my-android-demo --template android
+agora quickstart create my-android-demo --template android --ref main --project my-agent-demo
 cd my-android-demo
 ```
 
-`agora init` selects or creates an Agora project and records the project binding in `.agora/project.json`.
+The CLI records the project binding in `.agora/project.json`.
 
-To work from an existing clone instead:
+To clone V3 manually, select the `main` branch.
 
 ```bash
-git clone https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android.git
+git clone --branch main https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android.git
 cd agent-quickstart-android
 ```
 
@@ -86,11 +87,11 @@ agora project env write server/.env.local --template standard
 ./server/run.sh
 ```
 
-The command above uses the project selected by `agora init`. For an existing clone, select the project explicitly instead:
+The command above uses the project selected by `agora quickstart create`. For a manual clone, replace the last two commands with the following commands.
 
 ```bash
 agora project env write server/.env.local \
-  --project <project-name-or-id> \
+  --project my-agent-demo \
   --template standard
 ./server/run.sh
 ```

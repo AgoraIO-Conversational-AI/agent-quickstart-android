@@ -10,13 +10,14 @@
 
 ## Recommended Setup
 
-The easiest path is to let the Agora CLI scaffold the app, bind an Agora project, and write the App ID and Certificate to the Python server environment.
+Use `--ref main` to get the V3 quickstart. Replace `my-agent-demo` with your Agora project name or ID.
+If you need a new project, run `agora project create my-agent-demo --feature rtc --feature convoai` after signing in.
 
 ```bash
 curl -fsSL https://dl.agora.io/cli/install.sh | sh
 agora --help
 agora login
-agora init my-android-demo --template android
+agora quickstart create my-android-demo --template android --ref main --project my-agent-demo
 cd my-android-demo
 python3 -m venv server/.venv
 source server/.venv/bin/activate
@@ -34,21 +35,21 @@ In another terminal, start a tunnel, configure Android with its public HTTPS URL
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew :app:assembleDebug
 ```
 
-`agora init` clones this starter, selects or creates an Agora project, and writes `.agora/project.json`. Agora credentials remain in `server/.env.local`.
+`agora quickstart create` clones this starter and writes `.agora/project.json`. Agora credentials remain in `server/.env.local`.
 
 ## Working From A Clone
 
-Use this if you already cloned this repository:
+Clone `main` for V3. Replace `my-agent-demo` with your project name or ID.
 
 ```bash
-git clone https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android.git
+git clone --branch main https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android.git
 cd agent-quickstart-android
 agora login
 python3 -m venv server/.venv
 source server/.venv/bin/activate
 pip install -r server/requirements-dev.txt
 cp -n server/.env.example server/.env.local
-agora project env write server/.env.local --project <your-project> --template standard
+agora project env write server/.env.local --project my-agent-demo --template standard
 agora project doctor --deep
 ./server/run.sh
 ```
@@ -74,7 +75,7 @@ You need:
 ### 2. Clone This Repo
 
 ```bash
-git clone <your-fork-or-repo-url>
+git clone --branch main https://github.com/AgoraIO-Conversational-AI/agent-quickstart-android.git
 cd agent-quickstart-android
 ```
 
