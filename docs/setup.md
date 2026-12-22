@@ -117,11 +117,11 @@ Required in `server/.env.local`:
 - `AGORA_APP_ID`
 - `AGORA_APP_CERTIFICATE`
 
-`AGORA_AREA` selects the Agora API routing region. Supported values are `NORTH_AMERICA`, `US`, `EUROPE`, `EU`, `ASIA_PACIFIC`, `AP`, `CHINA`, and `CN`.
+Set `AGORA_AREA` to your project's Console region (`US` by default; the Agora CLI sets it for you). Some Console regions use different default providers and need your own `LLM_API_KEY` and `TTS_API_KEY`. The server refuses to start when a needed key is missing and names it. `LLM_URL`, `LLM_MODEL`, `TTS_MODEL` and `TTS_VOICE_ID` override those providers' defaults.
 
 ## Default Agent Setup
 
-The demo starts the agent with the default Agora-managed stack:
+Unless your Console region uses different default providers, the demo starts the agent with the default Agora-managed stack:
 
 - `deepgram_nova_3`
 - `openai_gpt_4o_mini`

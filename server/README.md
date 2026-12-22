@@ -21,6 +21,8 @@ Use the Agora CLI to seed the backend credentials. The App Certificate remains o
 agora project env write server/.env.local
 ```
 
+Set `AGORA_AREA` to your project's Console region (`US` by default; the Agora CLI sets it for you). Some Console regions use different default providers and need your own `LLM_API_KEY` and `TTS_API_KEY`.
+
 Run the loopback HTTP server:
 
 ```bash
