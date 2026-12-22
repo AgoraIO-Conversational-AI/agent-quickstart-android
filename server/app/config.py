@@ -20,10 +20,15 @@ class Settings:
     agora_app_id: str
     agora_app_certificate: str
     asr_model: str = "nova-3"
-    llm_model: str = "gpt-4o-mini"
-    tts_model: str = "speech_2_6_turbo"
-    tts_voice_id: str = "English_captivating_female1"
-    agora_area: str = "NORTH_AMERICA"
+    # Empty model and voice values use the defaults for the AGORA_AREA providers.
+    llm_model: str = ""
+    tts_model: str = ""
+    tts_voice_id: str = ""
+    agora_area: str = "US"
+    # Some Console regions use different default providers and need your own keys.
+    llm_api_key: str = ""
+    llm_url: str = ""
+    tts_api_key: str = ""
     agent_uid: int = 123456
     host: str = "127.0.0.1"
     port: int = 8000
@@ -42,10 +47,13 @@ class Settings:
             agora_app_id=os.getenv("AGORA_APP_ID", "").strip(),
             agora_app_certificate=os.getenv("AGORA_APP_CERTIFICATE", "").strip(),
             asr_model=os.getenv("ASR_MODEL", "nova-3"),
-            llm_model=os.getenv("LLM_MODEL", "gpt-4o-mini"),
-            tts_model=os.getenv("TTS_MODEL", "speech_2_6_turbo"),
-            tts_voice_id=os.getenv("TTS_VOICE_ID", "English_captivating_female1"),
-            agora_area=os.getenv("AGORA_AREA", "NORTH_AMERICA"),
+            llm_model=os.getenv("LLM_MODEL", "").strip(),
+            tts_model=os.getenv("TTS_MODEL", "").strip(),
+            tts_voice_id=os.getenv("TTS_VOICE_ID", "").strip(),
+            agora_area=os.getenv("AGORA_AREA", "").strip() or "US",
+            llm_api_key=os.getenv("LLM_API_KEY", "").strip(),
+            llm_url=os.getenv("LLM_URL", "").strip(),
+            tts_api_key=os.getenv("TTS_API_KEY", "").strip(),
             agent_uid=int(os.getenv("AGORA_AGENT_UID", "123456")),
             host=os.getenv("HOST", "127.0.0.1"),
             port=int(os.getenv("PORT", "8000")),
